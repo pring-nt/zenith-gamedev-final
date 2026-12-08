@@ -63,6 +63,7 @@ public class PlayerMovement : MonoBehaviour
     [Header("Slope Handling")]
     public float maxSlopeAngle;
     public float slopeGravityScale = 1f;
+    public float uphillGravityScale = 0.3f;
     public float slopeStickForce = 80f;
     private RaycastHit slopeHit;
     private bool exitingSlope;
@@ -340,8 +341,13 @@ public class PlayerMovement : MonoBehaviour
             if (!sliding)
                 rb.AddForce(GetSlopeMoveDirection(moveDirection) * EffectiveSpeed * 20f, ForceMode.Force);
 
-            Vector3 slopeGravity = Vector3.ProjectOnPlane(Physics.gravity * gravityMultiplier, slopeHit.normal);
-            rb.AddForce(slopeGravity * slopeGravityScale, ForceMode.Acceleration);
+            if (sliding)
+            {
+                Vector3 slopeGravity = Vector3.ProjectOnPlane(Physics.gravity * gravityMultiplier, slopeHit.normal);
+                bool movingUphill = Vector3.Dot(rb.linearVelocity, slopeGravity) < 0f;
+                float gravityScale = movingUphill ? uphillGravityScale : slopeGravityScale;
+                rb.AddForce(slopeGravity * gravityScale, ForceMode.Acceleration);
+            }
 
             if (Vector3.Dot(rb.linearVelocity, slopeHit.normal) > 0.1f)
                 rb.AddForce(-slopeHit.normal * slopeStickForce, ForceMode.Force);

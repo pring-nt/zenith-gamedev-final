@@ -8,6 +8,8 @@ public class PlayerInput : MonoBehaviour
     public Key jumpKey = Key.Space;
     public Key sprintKey = Key.LeftShift;
     public Key crouchKey = Key.LeftCtrl;
+    public Key interactKey = Key.E;
+    public Key throwKey = Key.Q;
 
     public Vector2 Move { get; private set; }
 
@@ -19,6 +21,11 @@ public class PlayerInput : MonoBehaviour
 
     public bool CrouchHeld { get; private set; }
     public bool CrouchPressed { get; private set; }
+
+    public bool AttackPressed { get; private set; }
+    public bool ThrowPressed { get; private set; }
+    public bool ParryPressed { get; private set; }
+    public bool InteractPressed { get; private set; }
 
     private void Update()
     {
@@ -49,6 +56,13 @@ public class PlayerInput : MonoBehaviour
 
         CrouchHeld = kb[crouchKey].isPressed;
         CrouchPressed = kb[crouchKey].wasPressedThisFrame;
+
+        InteractPressed = kb[interactKey].wasPressedThisFrame;
+
+        Mouse mouse = Mouse.current;
+        AttackPressed = mouse != null && mouse.leftButton.wasPressedThisFrame;
+        ParryPressed = mouse != null && mouse.rightButton.wasPressedThisFrame;
+        ThrowPressed = kb[throwKey].wasPressedThisFrame;
     }
 
     private void ClearInput()
@@ -57,5 +71,6 @@ public class PlayerInput : MonoBehaviour
         JumpHeld = JumpPressed = false;
         SprintHeld = SprintPressed = false;
         CrouchHeld = CrouchPressed = false;
+        AttackPressed = ThrowPressed = ParryPressed = InteractPressed = false;
     }
 }

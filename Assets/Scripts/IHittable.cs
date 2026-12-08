@@ -1,6 +1,10 @@
 using UnityEngine;
 
-public enum HitSource { Melee, Thrown }
+public enum HitSource
+{
+    Melee,
+    Thrown
+}
 
 public struct HitInfo
 {

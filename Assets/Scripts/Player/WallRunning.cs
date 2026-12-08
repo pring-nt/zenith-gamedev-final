@@ -70,6 +70,13 @@ public class WallRunning : MonoBehaviour
 
     public void ResetWall()
     {
+        if (pm.wallrunning)
+        {
+            StopWallRun();
+            exitingWall = true;
+            exitWallTimer = exitWallTime;
+        }
+
         lastWall = null;
         resetWallTimer = 0f;
     }

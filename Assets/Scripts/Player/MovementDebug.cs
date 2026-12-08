@@ -23,5 +23,6 @@ public class MovementDebug : MonoBehaviour
         GUILayout.Label($"timeScale: {Time.timeScale}  grounded: {pm.Grounded}  state: {pm.state}", style);
         GUILayout.Label($"moveSpeed: {pm.moveSpeed}  velocity: {rb.linearVelocity}", style);
         GUILayout.Label($"kinematic: {rb.isKinematic}  constraints: {rb.constraints}", style);
+        GUILayout.Label($"useGravity: {rb.useGravity}  sliding: {pm.sliding}  crouching: {pm.crouching}  speed: {rb.linearVelocity.magnitude:F2}", style);
     }
 }
