@@ -177,6 +177,16 @@ public class TurretLaser : MonoBehaviour
         transform.position += direction * step;
     }
 
+    public static void ClearAll()
+    {
+        for (int i = Active.Count - 1; i >= 0; i--)
+        {
+            TurretLaser laser = Active[i];
+            if (laser != null)
+                laser.DestroyLaser();
+        }
+    }
+
     private void DestroyLaser()
     {
         if (laserTrail != null)
@@ -186,6 +196,7 @@ public class TurretLaser : MonoBehaviour
             Destroy(laserTrail.gameObject, laserTrail.time);
         }
 
+        gameObject.SetActive(false);
         Destroy(gameObject);
     }
 }

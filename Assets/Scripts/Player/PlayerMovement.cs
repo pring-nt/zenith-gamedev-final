@@ -44,6 +44,7 @@ public class PlayerMovement : MonoBehaviour
     public float jumpCooldown;
     public float airMultiplier;
     private bool readyToJump;
+    public event System.Action OnJumped;
 
     [Header("Crouching")]
     public float crouchSpeed;
@@ -99,6 +100,66 @@ public class PlayerMovement : MonoBehaviour
     public bool sliding;
     public bool crouching;
     public bool wallrunning;
+
+    private float sprintFovOffset;
+    private bool fovInitialized;
+
+    public float CurrentSprintFov => sprintFov + (SpeedMultiplier > 1f ? speedBuffFovBonus : 0f);
+
+    private void Awake()
+    {
+        InitializeFovOffset();
+    }
+
+    private void InitializeFovOffset()
+    {
+        if (fovInitialized) return;
+        sprintFovOffset = sprintFov - normalFov;
+        fovInitialized = true;
+    }
+
+    public void SetBaseFov(float baseFov)
+    {
+        InitializeFovOffset();
+        normalFov = baseFov;
+        sprintFov = baseFov + sprintFovOffset;
+        targetFov = -1f; // force UpdateFov to reapply
+
+        if (cam == null) return;
+
+        if (state == MovementState.wallrunning)
+            cam.DoFov(CurrentSprintFov);
+        else if (state == MovementState.air)
+            cam.DoFov((isSprinting || sliding ? sprintFov : normalFov) + (SpeedMultiplier > 1f ? speedBuffFovBonus : 0f));
+        else
+            UpdateFov();
+    }
+
+    public void ResetMovementState()
+    {
+        StopSpeedLerp();
+        CancelInvoke(nameof(ResetJump));
+        readyToJump = true;
+        exitingSlope = false;
+        boostCap = 0f;
+        sprintToggled = false;
+        isSprinting = false;
+
+        if (crouching)
+            StopCrouch();
+
+        if (sliding)
+        {
+            sliding = false;
+            stance.SetStance(1f);
+        }
+
+        if (rb != null)
+        {
+            rb.linearVelocity = Vector3.zero;
+            rb.angularVelocity = Vector3.zero;
+        }
+    }
 
     private void Start()
     {
@@ -402,6 +463,7 @@ public class PlayerMovement : MonoBehaviour
         rb.linearVelocity = new Vector3(rb.linearVelocity.x, 0f, rb.linearVelocity.z);
 
         rb.AddForce(transform.up * jumpForce, ForceMode.Impulse);
+        OnJumped?.Invoke();
     }
 
     private void ResetJump()

@@ -63,6 +63,7 @@ public class SwordController : MonoBehaviour
     private float parryActiveUntil;
     private float nextParryTime;
     private int parryTriggerHash;
+    private float nextParryFeedbackTime;
 
     public bool IsParrying => Time.time <= parryActiveUntil;
 
@@ -222,11 +223,11 @@ public class SwordController : MonoBehaviour
             Vector3 toLaser = laser.transform.position - cam.position;
             if (toLaser.sqrMagnitude > parryRange * parryRange) continue;
 
-            if (Vector3.Dot(cam.forward, toLaser.normalized) >= parryMinDot && TryConsumeParry())
-            {
+            bool inCone = toLaser.sqrMagnitude < 0.0001f
+                || Vector3.Dot(cam.forward, toLaser.normalized) >= parryMinDot;
+
+            if (inCone && TryConsumeParry())
                 ApplyParryToLaser(laser);
-                break;
-            }
         }
     }
 
@@ -234,16 +235,22 @@ public class SwordController : MonoBehaviour
     {
         if (!IsParrying) return false;
 
-        parryActiveUntil = 0f;
         nextParryTime = 0f; // instant recovery on successful parry
-        onParrySuccess?.Invoke();
-        if (swordAudio != null)
-            swordAudio.PlayParrySuccess();
 
-        if (playerCam != null)
-            playerCam.DoParrySuccessKick();
+        if (Time.unscaledTime >= nextParryFeedbackTime)
+        {
+            nextParryFeedbackTime = Time.unscaledTime + 0.08f;
+            onParrySuccess?.Invoke();
 
-        HitStop.Play(parryHitStop);
+            if (swordAudio != null)
+                swordAudio.PlayParrySuccess();
+
+            if (playerCam != null)
+                playerCam.DoParrySuccessKick();
+
+            HitStop.Play(parryHitStop);
+        }
+
         return true;
     }
 
@@ -330,5 +337,31 @@ public class SwordController : MonoBehaviour
 
         if (swingingDown && !pm.Grounded && col.GetComponentInParent<PogoTarget>() != null)
             pogoThisSwing = true;
+    }
+
+    public void RecallSword()
+    {
+        if (activeThrownSword != null)
+        {
+            Destroy(activeThrownSword.gameObject);
+            activeThrownSword = null;
+        }
+
+        State = SwordState.Held;
+        parryActiveUntil = 0f;
+        nextParryTime = 0f;
+        nextSwingTime = 0f;
+
+        if (swordVisual != null)
+            swordVisual.SetActive(HasSword);
+    }
+
+    public void Unequip()
+    {
+        RecallSword();
+        HasSword = false;
+
+        if (swordVisual != null)
+            swordVisual.SetActive(false);
     }
 }

@@ -1,8 +1,11 @@
+using System.Collections.Generic;
 using UnityEngine;
 using UnityEngine.Events;
 
 public class Turret : MonoBehaviour, IHittable
 {
+    public static readonly List<Turret> All = new List<Turret>();
+
     private enum FireState
     {
         Idle,
@@ -22,6 +25,11 @@ public class Turret : MonoBehaviour, IHittable
     public float turnSpeed = 8f;
     public Vector3 playerAimOffset = Vector3.zero;
     public LayerMask lineOfSightMask = ~0;
+    [Tooltip("Random delay range (seconds) after first spotting the player before tracking and charging.")]
+    public float minStartDelay = 0f;
+    public float maxStartDelay = 1.2f;
+    [Tooltip("Minimum delay before charging again after losing and regaining line of sight.")]
+    public float reacquireDelay = 0.25f;
 
     [Header("Attack")]
     public TurretLaser laserPrefab;
@@ -55,9 +63,27 @@ public class Turret : MonoBehaviour, IHittable
     private float stateTimer;
     private Vector3 lockedAimPos;
 
+    private Quaternion initialHeadLocalRot;
+
+    private float startDelayTimer;
+    private bool hasStartedTargeting;
+
+    private void RollStartDelay()
+    {
+        startDelayTimer = Random.Range(minStartDelay, Mathf.Max(minStartDelay, maxStartDelay));
+        hasStartedTargeting = false;
+    }
+
     private void Awake()
     {
+        if (!All.Contains(this))
+            All.Add(this);
+
         currentHealth = maxHealth;
+        RollStartDelay();
+
+        if (turretHead != null)
+            initialHeadLocalRot = turretHead.localRotation;
 
         if (audioSource == null)
             audioSource = GetComponent<AudioSource>();
@@ -70,6 +96,20 @@ public class Turret : MonoBehaviour, IHittable
 
         if (sightLine != null)
             sightLine.enabled = false;
+    }
+
+    public void ResetTurret()
+    {
+        currentHealth = maxHealth;
+        cooldownTimer = 0f;
+        stateTimer = 0f;
+        RollStartDelay();
+        CancelCharge();
+
+        if (turretHead != null)
+            turretHead.localRotation = initialHeadLocalRot;
+
+        gameObject.SetActive(true);
     }
 
     private void Start()
@@ -93,8 +133,17 @@ public class Turret : MonoBehaviour, IHittable
         Vector3 aimTarget = GetAimTarget();
         if (!CanSeePlayer(aimTarget))
         {
-            CancelCharge();
+            CancelCharge(lostSight: true);
             return;
+        }
+
+        if (!hasStartedTargeting)
+        {
+            startDelayTimer -= Time.deltaTime;
+            if (startDelayTimer > 0f)
+                return;
+
+            hasStartedTargeting = true;
         }
 
         switch (fireState)
@@ -205,8 +254,11 @@ public class Turret : MonoBehaviour, IHittable
         laser.Launch(this, returnTarget, playerRoot, dir, laserSpeed, laserDamage, lineOfSightMask);
     }
 
-    private void CancelCharge()
+    private void CancelCharge(bool lostSight = false)
     {
+        if (fireState != FireState.Idle && lostSight && reacquireDelay > 0f)
+            cooldownTimer = Mathf.Max(cooldownTimer, reacquireDelay);
+
         fireState = FireState.Idle;
         StopChargeAudio();
 
@@ -262,5 +314,10 @@ public class Turret : MonoBehaviour, IHittable
     {
         if (chargeAudioSource != null && chargeAudioSource.isPlaying)
             chargeAudioSource.Stop();
+    }
+
+    private void OnDestroy()
+    {
+        All.Remove(this);
     }
 }

@@ -86,10 +86,11 @@ public class PlayerCamera : MonoBehaviour
 
     private void Update()
     {
-        if (Time.timeScale == 0f)
+        Mouse mouse = Mouse.current;
+        if (Time.timeScale == 0f || mouse == null)
             return;
 
-        Vector2 mouseDelta = Mouse.current.delta.ReadValue();
+        Vector2 mouseDelta = mouse.delta.ReadValue();
 
         float mouseX = mouseDelta.x * sensX * 0.01f;
         float mouseY = mouseDelta.y * sensY * 0.01f;
@@ -126,6 +127,12 @@ public class PlayerCamera : MonoBehaviour
             punchRot.x,
             punchRot.y,
             tilt + damageRoll + punchRot.z + moveBobCurrentRoll);
+    }
+
+    public void SetSensitivity(float sensitivity)
+    {
+        sensX = sensitivity;
+        sensY = sensitivity;
     }
 
     private void UpdateMoveBob(float dt)
@@ -235,5 +242,16 @@ public class PlayerCamera : MonoBehaviour
             new Vector3(-3.5f, 0f, 5f) * parryBobStrength,
             new Vector3(0f, 0f, -0.075f) * parryBobStrength,
             instantFraction: 0.5f);
+    }
+
+    public void SetLookRotation(float yaw, float pitch = 0f)
+    {
+        yRotation = yaw;
+        xRotation = Mathf.Clamp(pitch, -90f, 90f);
+
+        if (camHolder != null)
+            camHolder.rotation = Quaternion.Euler(xRotation, yRotation, 0f);
+        if (orientation != null)
+            orientation.rotation = Quaternion.Euler(0f, yRotation, 0f);
     }
 }

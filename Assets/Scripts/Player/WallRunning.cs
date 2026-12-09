@@ -11,6 +11,7 @@ public class WallRunning : MonoBehaviour
     public float wallJumpSideForce;
     public float wallClimbSpeed;
     public float maxWallRunTime;
+    public event System.Action OnWallJumped;
     private float wallRunTimer;
 
     private bool upwardsRunning;
@@ -83,13 +84,13 @@ public class WallRunning : MonoBehaviour
 
     private void CheckForWall()
     {
-        wallRight = Physics.Raycast(transform.position, orientation.right, out rightWallHit, wallCheckDistance, whatIsWall);
-        wallLeft = Physics.Raycast(transform.position, -orientation.right, out leftWallHit, wallCheckDistance, whatIsWall);
+        wallRight = Physics.Raycast(transform.position, orientation.right, out rightWallHit, wallCheckDistance, whatIsWall, QueryTriggerInteraction.Ignore);
+        wallLeft = Physics.Raycast(transform.position, -orientation.right, out leftWallHit, wallCheckDistance, whatIsWall, QueryTriggerInteraction.Ignore);
     }
 
     private bool AboveGround()
     {
-        return !Physics.Raycast(transform.position, Vector3.down, minJumpHeight, whatIsGround);
+        return !Physics.Raycast(transform.position, Vector3.down, minJumpHeight, whatIsGround, QueryTriggerInteraction.Ignore);
     }
 
     // picks a wall that isn't the one we just ran on (handles corridors with walls on both sides)
@@ -186,7 +187,7 @@ public class WallRunning : MonoBehaviour
 
         wallRunTimer = maxWallRunTime;
 
-        cam.DoFov(90f);
+        cam.DoFov(pm.CurrentSprintFov);
         cam.DoTilt(usingRightWall ? 3f : -3f);
     }
 
@@ -239,5 +240,6 @@ public class WallRunning : MonoBehaviour
 
         Vector3 resultingVelocity = rb.linearVelocity + forceToApply / rb.mass;
         pm.SetSpeedCap(new Vector3(resultingVelocity.x, 0f, resultingVelocity.z).magnitude);
+        OnWallJumped?.Invoke();
     }
 }
