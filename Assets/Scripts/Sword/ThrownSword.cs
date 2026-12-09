@@ -20,6 +20,13 @@ public class ThrownSword : MonoBehaviour
     [SerializeField] private float maxReturnTime = 3f;
     [SerializeField] private Vector3 returnOffset = new Vector3(0f, -0.25f, 0f);
 
+    [Header("Audio (Optional)")]
+    [SerializeField] private AudioSource audioSource;
+    [SerializeField] private AudioClip[] hitClips;
+    [SerializeField] private AudioClip[] bounceClips;
+    [SerializeField, Range(0f, 1f)] private float sfxVolume = 0.85f;
+    [SerializeField] private Vector2 pitchRange = new Vector2(0.94f, 1.06f);
+
     private FlightState state;
     private Transform playerRoot;
     private Transform returnTarget;
@@ -99,11 +106,13 @@ public class ThrownSword : MonoBehaviour
             if (hit.collider.transform.IsChildOf(playerRoot))
                 continue;
 
-            TryHit(hit.collider, hit.point, flyDirection);
+            bool hitTarget = TryHit(hit.collider, hit.point, flyDirection);
 
-            // Solid objects bounce the sword back; triggers (like trigger hitboxes) let it pierce
             if (!hit.collider.isTrigger)
             {
+                if (!hitTarget)
+                    PlayRandom(bounceClips);
+
                 if (hit.distance > 0f)
                     transform.position += flyDirection * Mathf.Max(0f, hit.distance - 0.02f);
 
@@ -169,21 +178,26 @@ public class ThrownSword : MonoBehaviour
             if (col.transform.IsChildOf(playerRoot))
                 continue;
 
-            TryHit(col, col.bounds.ClosestPoint(transform.position), dir);
+            bool hitTarget = TryHit(col, col.bounds.ClosestPoint(transform.position), dir);
 
             if (!col.isTrigger)
             {
+                if (!hitTarget)
+                    PlayRandom(bounceClips);
+
                 StartReturning();
                 return;
             }
         }
     }
 
-    private void TryHit(Collider col, Vector3 point, Vector3 dir)
+    private bool TryHit(Collider col, Vector3 point, Vector3 dir)
     {
         IHittable target = col.GetComponentInParent<IHittable>();
         if (target == null || !hitThisThrow.Add(target))
-            return;
+            return false;
+
+        PlayRandom(hitClips);
 
         target.OnHit(new HitInfo
         {
@@ -192,6 +206,20 @@ public class ThrownSword : MonoBehaviour
             direction = dir,
             source = HitSource.Thrown
         });
+
+        return true;
+    }
+
+    private void PlayRandom(AudioClip[] clips)
+    {
+        if (audioSource == null || clips == null || clips.Length == 0)
+            return;
+
+        AudioClip clip = clips[UnityEngine.Random.Range(0, clips.Length)];
+        if (clip == null) return;
+
+        audioSource.pitch = UnityEngine.Random.Range(pitchRange.x, pitchRange.y);
+        audioSource.PlayOneShot(clip, sfxVolume);
     }
 
     private void StartReturning()

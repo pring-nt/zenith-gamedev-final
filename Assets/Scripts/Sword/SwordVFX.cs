@@ -26,7 +26,7 @@ public class SwordVFX : MonoBehaviour
     {
         bool isVisible = swordRenderer != null && swordRenderer.enabled;
 
-        if (isVisible && (pendingStart || !wasVisible))
+        if (isVisible && pendingStart)
         {
             pendingStart = false;
             StartEffects();

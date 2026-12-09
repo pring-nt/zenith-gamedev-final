@@ -15,8 +15,8 @@ public class Lever : MonoBehaviour, IHittable
     public float handleSpeed = 12f;
 
     public Renderer indicator;
-    public Color inactiveColor = Color.red;
-    public Color activeColor = Color.green;
+    public Material inactiveMaterial;
+    public Material activeMaterial;
 
     [Header("Events")]
     public UnityEvent onActivated;
@@ -76,7 +76,10 @@ public class Lever : MonoBehaviour, IHittable
 
     private void UpdateIndicator()
     {
-        if (indicator != null)
-            indicator.material.color = IsActive ? activeColor : inactiveColor;
+        if (indicator == null) return;
+
+        Material mat = IsActive ? activeMaterial : inactiveMaterial;
+        if (mat != null)
+            indicator.sharedMaterial = mat;
     }
 }

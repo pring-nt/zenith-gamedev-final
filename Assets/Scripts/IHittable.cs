@@ -3,7 +3,8 @@ using UnityEngine;
 public enum HitSource
 {
     Melee,
-    Thrown
+    Thrown,
+    Parried
 }
 
 public struct HitInfo

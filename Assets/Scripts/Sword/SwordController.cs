@@ -9,6 +9,7 @@ public class SwordController : MonoBehaviour
     public GameObject swordVisual;
     public Animator swordAnimator;
     public SwordVFX swordVFX;
+    public SwordAudio swordAudio;
 
     [Header("Animation")]
     public string swingTrigger = "Swing";
@@ -22,6 +23,13 @@ public class SwordController : MonoBehaviour
     private int swingTriggerHash;
     private int swingIndexHash;
     private int currentSwingIndex;
+
+    [Header("Feedback")]
+    public float meleeHitStop = 0.045f;
+    public float pogoHitStop = 0.05f;
+    public float parryHitStop = 0.08f;
+
+    private PlayerCamera playerCam;
 
     [Header("Melee")]
     public float damage = 25f;
@@ -41,6 +49,22 @@ public class SwordController : MonoBehaviour
     public float throwSpawnOffset = 0.6f;
 
     private ThrownSword activeThrownSword;
+
+    [Header("Parry")]
+    public float parryWindow = 0.22f;
+    public float parryCooldown = 0.55f;
+    public float parryRange = 3.5f;
+    public float parryMinDot = 0.2f;
+    public float parriedLaserSpeed = 75f;
+    public float parriedLaserDamage = 100f;
+    public string parryTrigger = "";
+    public UnityEngine.Events.UnityEvent onParrySuccess;
+
+    private float parryActiveUntil;
+    private float nextParryTime;
+    private int parryTriggerHash;
+
+    public bool IsParrying => Time.time <= parryActiveUntil;
 
     public enum SwordState
     {
@@ -64,11 +88,17 @@ public class SwordController : MonoBehaviour
 
     private void Start()
     {
+        if (cam != null)
+            playerCam = cam.GetComponent<PlayerCamera>();
+        if (swordAudio == null)
+            swordAudio = GetComponentInChildren<SwordAudio>();
         input = GetComponent<PlayerInput>();
         pm = GetComponent<PlayerMovement>();
         wallRunning = GetComponent<WallRunning>();
         swingTriggerHash = Animator.StringToHash(swingTrigger);
         swingIndexHash = Animator.StringToHash(swingIndexParam);
+        if (!string.IsNullOrEmpty(parryTrigger))
+            parryTriggerHash = Animator.StringToHash(parryTrigger);
 
         swordVisual.SetActive(HasSword);
     }
@@ -82,6 +112,11 @@ public class SwordController : MonoBehaviour
             Swing();
         else if (input.ThrowPressed && Time.time >= nextSwingTime)
             Throw();
+        else if (input.ParryPressed && Time.time >= nextParryTime && Time.time >= nextSwingTime)
+            StartParry();
+
+        if (IsParrying)
+            CheckActiveParry();
     }
 
     public void Equip()
@@ -93,11 +128,16 @@ public class SwordController : MonoBehaviour
     private void Swing()
     {
         nextSwingTime = Time.time + cooldown;
+        int swingIndex = PickSwingIndex();
+
+        if (swordAudio != null)
+            swordAudio.PlaySwing();
+
+        if (playerCam != null)
+            playerCam.DoSwingBob(swingIndex);
 
         if (swordAnimator != null)
         {
-            int swingIndex = PickSwingIndex();
-
             swordAnimator.SetInteger(swingIndexHash, swingIndex);
             swordAnimator.ResetTrigger(swingTriggerHash);
             swordAnimator.SetTrigger(swingTriggerHash);
@@ -133,6 +173,8 @@ public class SwordController : MonoBehaviour
             throwRadius,
             hitMask,
             OnSwordCaught);
+        if (swordAudio != null)
+            swordAudio.PlayThrow();
     }
 
     private void OnSwordCaught()
@@ -140,6 +182,8 @@ public class SwordController : MonoBehaviour
         activeThrownSword = null;
         State = SwordState.Held;
         swordVisual.SetActive(HasSword);
+        if (swordAudio != null)
+            swordAudio.PlayCatch();
     }
 
     private void OnDisable()
@@ -151,6 +195,61 @@ public class SwordController : MonoBehaviour
         }
 
         State = SwordState.Held;
+    }
+
+    private void StartParry()
+    {
+        parryActiveUntil = Time.time + parryWindow;
+        nextParryTime = Time.time + parryCooldown;
+        nextSwingTime = Mathf.Max(nextSwingTime, Time.time + parryWindow);
+        if (swordAudio != null)
+            swordAudio.PlayParryAttempt();
+
+        if (swordAnimator != null && !string.IsNullOrEmpty(parryTrigger))
+        {
+            swordAnimator.ResetTrigger(parryTriggerHash);
+            swordAnimator.SetTrigger(parryTriggerHash);
+        }
+    }
+
+    private void CheckActiveParry()
+    {
+        for (int i = TurretLaser.Active.Count - 1; i >= 0; i--)
+        {
+            TurretLaser laser = TurretLaser.Active[i];
+            if (laser == null || laser.IsParried) continue;
+
+            Vector3 toLaser = laser.transform.position - cam.position;
+            if (toLaser.sqrMagnitude > parryRange * parryRange) continue;
+
+            if (Vector3.Dot(cam.forward, toLaser.normalized) >= parryMinDot && TryConsumeParry())
+            {
+                ApplyParryToLaser(laser);
+                break;
+            }
+        }
+    }
+
+    public bool TryConsumeParry()
+    {
+        if (!IsParrying) return false;
+
+        parryActiveUntil = 0f;
+        nextParryTime = 0f; // instant recovery on successful parry
+        onParrySuccess?.Invoke();
+        if (swordAudio != null)
+            swordAudio.PlayParrySuccess();
+
+        if (playerCam != null)
+            playerCam.DoParrySuccessKick();
+
+        HitStop.Play(parryHitStop);
+        return true;
+    }
+
+    public void ApplyParryToLaser(TurretLaser laser)
+    {
+        laser.Parry(parriedLaserSpeed, parriedLaserDamage);
     }
 
     private int PickSwingIndex()
@@ -183,12 +282,31 @@ public class SwordController : MonoBehaviour
         foreach (Collider overlap in Physics.OverlapSphere(cam.position, radius, hitMask, QueryTriggerInteraction.Collide))
             ProcessCollider(overlap, overlap.bounds.ClosestPoint(cam.position), swingingDown);
 
+        if (hitThisSwing.Count > 0)
+        {
+            if (swordAudio != null)
+                swordAudio.PlayMeleeHit();
+
+            if (playerCam != null)
+                playerCam.DoHitKick();
+
+            HitStop.Play(meleeHitStop);
+        }
+
         if (pogoThisSwing)
         {
             pm.Launch(pogoForce);
 
             if (wallRunning != null)
                 wallRunning.ResetWall();
+
+            if (swordAudio != null)
+                swordAudio.PlayPogo();
+
+            if (playerCam != null)
+                playerCam.DoPogoBob();
+
+            HitStop.Play(pogoHitStop);
         }
     }
 
