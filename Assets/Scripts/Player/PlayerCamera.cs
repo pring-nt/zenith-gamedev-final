@@ -71,6 +71,11 @@ public class PlayerCamera : MonoBehaviour
     {
         SetCursorLocked(true);
 
+        if (orientation != null)
+            yRotation = orientation.eulerAngles.y;
+        else if (camHolder != null)
+            yRotation = camHolder.eulerAngles.y;
+
         if (playerMovement == null)
             playerMovement = FindAnyObjectByType<PlayerMovement>();
 
