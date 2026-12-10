@@ -133,4 +133,13 @@ public class CheckpointManager : MonoBehaviour
     {
         RespawnPlayer(true);
     }
+
+    public void DisableAutoRespawnOnDeath()
+    {
+        if (!respawnOnDeath) return;
+
+        respawnOnDeath = false;
+        if (playerStats != null)
+            playerStats.onDeath.RemoveListener(HandlePlayerDeath);
+    }
 }

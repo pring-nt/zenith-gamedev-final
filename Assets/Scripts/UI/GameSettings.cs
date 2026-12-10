@@ -16,7 +16,7 @@ public static class GameSettings
     public const string MixerSfxParam = "SFXVolume";
     public const string MixerMusicParam = "MusicVolume";
 
-    public const float DefaultSensitivity = 110f;
+    public const float DefaultSensitivity = 10f;
     public const float DefaultFov = 90f;
     public const float DefaultMasterVol = 0.85f;
     public const float DefaultSfxVol = 1f;
