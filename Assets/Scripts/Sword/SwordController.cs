@@ -28,6 +28,8 @@ public class SwordController : MonoBehaviour
     public float meleeHitStop = 0.045f;
     public float pogoHitStop = 0.05f;
     public float parryHitStop = 0.08f;
+    public ParticleSystem hitSparkPrefab;
+    public ParticleSystem pogoSparkPrefab;
 
     private PlayerCamera playerCam;
 
@@ -85,6 +87,7 @@ public class SwordController : MonoBehaviour
     private WallRunning wallRunning;
     private float nextSwingTime;
     private bool pogoThisSwing;
+    private Vector3 lastPogoPoint;
     private readonly HashSet<IHittable> hitThisSwing = new HashSet<IHittable>();
 
     private void Start()
@@ -313,6 +316,13 @@ public class SwordController : MonoBehaviour
             if (playerCam != null)
                 playerCam.DoPogoBob();
 
+            ParticleSystem fxPrefab = pogoSparkPrefab != null ? pogoSparkPrefab : hitSparkPrefab;
+            if (fxPrefab != null)
+            {
+                ParticleSystem fx = Instantiate(fxPrefab, lastPogoPoint, Quaternion.LookRotation(Vector3.up));
+                Destroy(fx.gameObject, 2f);
+            }
+
             HitStop.Play(pogoHitStop);
         }
     }
@@ -326,6 +336,12 @@ public class SwordController : MonoBehaviour
 
         if (target != null && hitThisSwing.Add(target))
         {
+            if (hitSparkPrefab != null)
+            {
+                ParticleSystem fx = Instantiate(hitSparkPrefab, point, Quaternion.LookRotation(-cam.forward));
+                Destroy(fx.gameObject, 2f);
+            }
+
             target.OnHit(new HitInfo
             {
                 damage = damage,
@@ -336,7 +352,10 @@ public class SwordController : MonoBehaviour
         }
 
         if (swingingDown && !pm.Grounded && col.GetComponentInParent<PogoTarget>() != null)
+        {
             pogoThisSwing = true;
+            lastPogoPoint = point;
+        }
     }
 
     public void RecallSword()

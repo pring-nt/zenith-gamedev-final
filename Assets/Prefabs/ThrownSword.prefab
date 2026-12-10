@@ -931,6 +931,7 @@ MonoBehaviour:
   m_Name: 
   m_EditorClassIdentifier: Assembly-CSharp::ThrownSword
   visual: {fileID: 3402355178727868763}
+  hitSparkPrefab: {fileID: 8452958205080192627, guid: 3ccd3b18d44ce6b4187b4f944531664f, type: 3}
   spinAxis: {x: 1, y: 0, z: 0}
   spinSpeed: 1080
   catchDistance: 1.25

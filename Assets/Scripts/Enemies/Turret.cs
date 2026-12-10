@@ -18,6 +18,10 @@ public class Turret : MonoBehaviour, IHittable
     public UnityEvent onDamaged;
     public UnityEvent onDestroyed;
 
+    [Header("VFX (Optional)")]
+    [SerializeField] private ParticleSystem destroyedVfxPrefab;
+    [SerializeField] private float destroyedVfxLifetime = 3f;
+
     [Header("Targeting")]
     public Transform turretHead;
     public Transform muzzle;
@@ -288,7 +292,14 @@ public class Turret : MonoBehaviour, IHittable
         CancelCharge();
 
         if (destroyedClip != null)
-            AudioSource.PlayClipAtPoint(destroyedClip, transform.position, sfxVolume);
+            AudioSource.PlayClipAtPoint(destroyedClip, transform.position, sfxVolume + 0.3f);
+
+        if (destroyedVfxPrefab != null)
+        {
+            Vector3 vfxPos = turretHead != null ? turretHead.position : transform.position;
+            ParticleSystem vfx = Instantiate(destroyedVfxPrefab, vfxPos, Quaternion.identity);
+            Destroy(vfx.gameObject, destroyedVfxLifetime);
+        }
 
         onDestroyed?.Invoke();
         gameObject.SetActive(false);

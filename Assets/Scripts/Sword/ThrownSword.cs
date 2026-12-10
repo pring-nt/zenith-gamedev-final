@@ -12,6 +12,7 @@ public class ThrownSword : MonoBehaviour
 
     [Header("Visual")]
     [SerializeField] private Transform visual;
+    [SerializeField] private ParticleSystem hitSparkPrefab;
     [SerializeField] private Vector3 spinAxis = Vector3.up;
     [SerializeField] private float spinSpeed = 1080f;
 
@@ -198,6 +199,12 @@ public class ThrownSword : MonoBehaviour
             return false;
 
         PlayRandom(hitClips);
+
+        if (hitSparkPrefab != null)
+        {
+            ParticleSystem fx = Instantiate(hitSparkPrefab, point, Quaternion.LookRotation(-dir));
+            Destroy(fx.gameObject, 2f);
+        }
 
         target.OnHit(new HitInfo
         {

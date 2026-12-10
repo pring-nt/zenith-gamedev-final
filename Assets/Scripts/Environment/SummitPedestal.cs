@@ -7,6 +7,8 @@ public class SummitPedestal : MonoBehaviour
     [Header("Interaction")]
     [SerializeField] private SwordController swordController;
     [SerializeField] private float interactRange = 2.75f;
+    [SerializeField] private string interactMessage = "[E] Place Sword";
+    [SerializeField] private string missingSwordMessage = "Requires the Sword";
     [SerializeField] private GameObject interactPrompt;
     [SerializeField] private GameObject missingSwordPrompt;
 
@@ -60,6 +62,11 @@ public class SummitPedestal : MonoBehaviour
         }
     }
 
+    private void OnDisable()
+    {
+        InteractPromptUI.Hide(this);
+    }
+
     private void Update()
     {
         if (completed || swordController == null || input == null)
@@ -75,6 +82,13 @@ public class SummitPedestal : MonoBehaviour
         if (missingSwordPrompt != null)
             missingSwordPrompt.SetActive(inRange && !swordController.HasSword);
 
+        if (canPlace)
+            InteractPromptUI.Show(this, interactMessage);
+        else if (inRange && !swordController.HasSword)
+            InteractPromptUI.Show(this, missingSwordMessage);
+        else
+            InteractPromptUI.Hide(this);
+
         if (canPlace && input.InteractPressed)
             CompleteSummit();
     }
@@ -83,6 +97,7 @@ public class SummitPedestal : MonoBehaviour
     {
         completed = true;
 
+        InteractPromptUI.Hide(this);
         if (interactPrompt != null) interactPrompt.SetActive(false);
         if (missingSwordPrompt != null) missingSwordPrompt.SetActive(false);
 
